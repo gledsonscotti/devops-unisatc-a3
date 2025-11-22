@@ -43,21 +43,56 @@ async function setPublicPermissions(newPermissions) {
     },
   });
 
+  console.log('Setting public permissions for role:', publicRole.id);
+
   // Create the new permissions and link them to the public role
   const allPermissionsToCreate = [];
   Object.keys(newPermissions).map((controller) => {
     const actions = newPermissions[controller];
     const permissionsToCreate = actions.map((action) => {
+      console.log(`Creating permission: api::${controller}.${controller}.${action}`);
       return strapi.query('plugin::users-permissions.permission').create({
         data: {
           action: `api::${controller}.${controller}.${action}`,
           role: publicRole.id,
+          enabled: true,
         },
       });
     });
     allPermissionsToCreate.push(...permissionsToCreate);
   });
   await Promise.all(allPermissionsToCreate);
+  console.log('Public permissions set successfully');
+}
+
+async function setAuthenticatedPermissions(newPermissions) {
+  // Find the ID of the authenticated role
+  const authenticatedRole = await strapi.query('plugin::users-permissions.role').findOne({
+    where: {
+      type: 'authenticated',
+    },
+  });
+
+  console.log('Setting authenticated permissions for role:', authenticatedRole.id);
+
+  // Create the new permissions and link them to the authenticated role
+  const allPermissionsToCreate = [];
+  Object.keys(newPermissions).map((controller) => {
+    const actions = newPermissions[controller];
+    const permissionsToCreate = actions.map((action) => {
+      console.log(`Creating permission: api::${controller}.${controller}.${action}`);
+      return strapi.query('plugin::users-permissions.permission').create({
+        data: {
+          action: `api::${controller}.${controller}.${action}`,
+          role: authenticatedRole.id,
+          enabled: true,
+        },
+      });
+    });
+    allPermissionsToCreate.push(...permissionsToCreate);
+  });
+  await Promise.all(allPermissionsToCreate);
+  console.log('Authenticated permissions set successfully');
 }
 
 function getFileSizeInBytes(filePath) {
@@ -278,13 +313,20 @@ async function importSeedData() {
   // Create editor user for testing
   await createEditorUser();
 
-  // Allow read of application content types
+  // Allow read of application content types for public
   await setPublicPermissions({
     article: ['find', 'findOne'],
     category: ['find', 'findOne'],
     author: ['find', 'findOne'],
     global: ['find', 'findOne'],
     about: ['find', 'findOne'],
+  });
+
+  // Allow create, update, delete for authenticated users
+  await setAuthenticatedPermissions({
+    article: ['find', 'findOne', 'create', 'update', 'delete'],
+    author: ['find', 'findOne', 'create', 'update', 'delete'],
+    category: ['find', 'findOne', 'create', 'update', 'delete'],
   });
 
   // Create all entries
