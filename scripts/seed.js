@@ -273,6 +273,7 @@ async function importAuthors() {
 
 async function createEditorUser() {
   try {
+    console.log('Creating editor user...');
     // Check if editor user already exists
     const existingUser = await strapi.query('plugin::users-permissions.user').findOne({
       where: {
@@ -281,10 +282,11 @@ async function createEditorUser() {
     });
 
     if (existingUser) {
-      console.log('Editor user already exists');
+      console.log('✓ Editor user already exists');
       return;
     }
 
+    console.log('Getting authenticated role...');
     // Get the authenticated role
     const authenticatedRole = await strapi.query('plugin::users-permissions.role').findOne({
       where: {
@@ -292,8 +294,14 @@ async function createEditorUser() {
       },
     });
 
+    if (!authenticatedRole) {
+      console.error('✗ Authenticated role not found');
+      return;
+    }
+
+    console.log('Creating editor user with role:', authenticatedRole.id);
     // Create the editor user
-    await strapi.query('plugin::users-permissions.user').create({
+    const user = await strapi.query('plugin::users-permissions.user').create({
       data: {
         username: 'editor',
         email: 'editor@satc.edu.br',
@@ -303,9 +311,9 @@ async function createEditorUser() {
       },
     });
 
-    console.log('Editor user created successfully');
+    console.log('✓ Editor user created successfully:', user.id);
   } catch (error) {
-    console.error('Error creating editor user:', error);
+    console.error('✗ Error creating editor user:', error);
   }
 }
 

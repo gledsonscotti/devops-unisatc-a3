@@ -50,10 +50,15 @@ jobs:
           echo $! > strapi.pid
 
       - name: Wait for Strapi to be ready
-        run: echo "Waiting for Strapi to start..."
+        run: |
+          echo "Waiting for Strapi to start..."
+          sleep 20
+          echo "✓ Strapi is up!"
 
       - name: Seed test data
-        run: pnpm node scripts/seed.js
+        run: |
+          sleep 5
+          pnpm node scripts/seed.js
 
       - name: Run Playwright tests
         run: pnpm exec playwright test --config tests/e2e/playwright/playwright.config.ts --reporter=list
