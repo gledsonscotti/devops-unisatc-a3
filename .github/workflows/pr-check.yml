@@ -35,13 +35,22 @@ jobs:
       - name: Build and start Strapi
         run: |
           pnpm build || true
-          nohup pnpm start &
+          pnpm start > strapi.log 2>&1 &
+          echo $! > strapi.pid
 
       - name: Wait for Strapi to be ready
         run: |
-          for i in {1..30}; do
-            if curl -sSf http://localhost:1337/; then
-              echo "Strapi is up"; break
+          echo "Waiting for Strapi to start..."
+          for i in {1..60}; do
+            echo "Attempt $i..."
+            if curl -sf http://localhost:1337/api/auth/local -o /dev/null 2>&1; then
+              echo "Strapi is up!"
+              break
+            fi
+            if [ $i -eq 60 ]; then
+              echo "Strapi failed to start. Logs:"
+              cat strapi.log || true
+              exit 1
             fi
             sleep 2
           done
