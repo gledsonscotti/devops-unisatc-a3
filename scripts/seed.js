@@ -236,7 +236,48 @@ async function importAuthors() {
   }
 }
 
+async function createEditorUser() {
+  try {
+    // Check if editor user already exists
+    const existingUser = await strapi.query('plugin::users-permissions.user').findOne({
+      where: {
+        email: 'editor@satc.edu.br',
+      },
+    });
+
+    if (existingUser) {
+      console.log('Editor user already exists');
+      return;
+    }
+
+    // Get the authenticated role
+    const authenticatedRole = await strapi.query('plugin::users-permissions.role').findOne({
+      where: {
+        type: 'authenticated',
+      },
+    });
+
+    // Create the editor user
+    await strapi.query('plugin::users-permissions.user').create({
+      data: {
+        username: 'editor',
+        email: 'editor@satc.edu.br',
+        password: 'welcomeToStrapi123',
+        confirmed: true,
+        role: authenticatedRole.id,
+      },
+    });
+
+    console.log('Editor user created successfully');
+  } catch (error) {
+    console.error('Error creating editor user:', error);
+  }
+}
+
 async function importSeedData() {
+  // Create editor user for testing
+  await createEditorUser();
+
   // Allow read of application content types
   await setPublicPermissions({
     article: ['find', 'findOne'],

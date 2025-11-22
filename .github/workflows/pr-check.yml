@@ -54,7 +54,7 @@ jobs:
           echo "Waiting for Strapi to start..."
           for i in {1..60}; do
             echo "Attempt $i..."
-            if curl -sf http://localhost:1337/api/auth/local -o /dev/null 2>&1; then
+            if curl -sf http://localhost:1337/api/articles -o /dev/null 2>&1; then
               echo "Strapi is up!"
               break
             fi
@@ -65,6 +65,9 @@ jobs:
             fi
             sleep 2
           done
+
+      - name: Seed test data
+        run: pnpm node scripts/seed.js
 
       - name: Run Playwright tests
         run: pnpm exec playwright test --config tests/e2e/playwright/playwright.config.ts --reporter=list
