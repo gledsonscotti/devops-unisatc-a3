@@ -32,6 +32,10 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps
 
+      - name: Generate APP_KEYS for testing
+        run: |
+          node -e "console.log('APP_KEYS=' + [require('crypto').randomBytes(16).toString('base64'), require('crypto').randomBytes(16).toString('base64')].join(','))" >> $GITHUB_ENV
+
       - name: Build and start Strapi
         run: |
           pnpm build || true
