@@ -36,6 +36,13 @@ jobs:
         run: |
           node -e "console.log('APP_KEYS=' + [require('crypto').randomBytes(16).toString('base64'), require('crypto').randomBytes(16).toString('base64')].join(','))" >> $GITHUB_ENV
 
+      - name: Generate Strapi secrets for testing
+        run: |
+          node -e "console.log('API_TOKEN_SALT=' + require('crypto').randomBytes(16).toString('base64'))" >> $GITHUB_ENV
+          node -e "console.log('TRANSFER_TOKEN_SALT=' + require('crypto').randomBytes(16).toString('base64'))" >> $GITHUB_ENV
+          node -e "console.log('ADMIN_JWT_SECRET=' + require('crypto').randomBytes(16).toString('base64'))" >> $GITHUB_ENV
+          node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(16).toString('base64'))" >> $GITHUB_ENV
+
       - name: Build and start Strapi
         run: |
           pnpm build || true
