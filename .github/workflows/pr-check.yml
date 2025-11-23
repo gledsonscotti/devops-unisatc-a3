@@ -55,10 +55,5 @@ jobs:
           sleep 20
           echo "✓ Strapi is up!"
 
-      - name: Seed test data
-        run: |
-          sleep 5
-          pnpm node scripts/seed.js
-
       - name: Run Playwright tests
         run: pnpm exec playwright test --config tests/e2e/playwright/playwright.config.ts --reporter=list

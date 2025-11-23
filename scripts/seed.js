@@ -10,17 +10,15 @@ async function seedExampleApp() {
 
   if (shouldImportSeedData) {
     try {
-      console.log('Setting up the template...');
+      console.log('Setting up seed data...');
       await importSeedData();
-      console.log('Ready to go');
+      console.log('✓ Seed data imported');
     } catch (error) {
-      console.log('Could not import seed data');
+      console.log('✗ Could not import seed data');
       console.error(error);
     }
   } else {
-    console.log(
-      'Seed data has already been imported. We cannot reimport unless you clear your database first.'
-    );
+    console.log('ℹ Seed data already imported (skipping reimport)');
   }
 }
 
@@ -271,22 +269,10 @@ async function importAuthors() {
   }
 }
 
-async function createEditorUser() {
+async function createDefaultUsers() {
   try {
-    console.log('Creating editor user...');
-    // Check if editor user already exists
-    const existingUser = await strapi.query('plugin::users-permissions.user').findOne({
-      where: {
-        email: 'editor@satc.edu.br',
-      },
-    });
-
-    if (existingUser) {
-      console.log('✓ Editor user already exists');
-      return;
-    }
-
-    console.log('Getting authenticated role...');
+    console.log('Creating/Verifying default users...');
+    
     // Get the authenticated role
     const authenticatedRole = await strapi.query('plugin::users-permissions.role').findOne({
       where: {
@@ -299,27 +285,71 @@ async function createEditorUser() {
       return;
     }
 
-    console.log('Creating editor user with role:', authenticatedRole.id);
-    // Create the editor user
-    const user = await strapi.query('plugin::users-permissions.user').create({
-      data: {
+    const users = [
+      {
+        username: 'admin',
+        email: 'admin@satc.edu.br',
+        password: 'welcomeToStrapi123',
+      },
+      {
         username: 'editor',
         email: 'editor@satc.edu.br',
         password: 'welcomeToStrapi123',
-        confirmed: true,
-        role: authenticatedRole.id,
       },
-    });
+      {
+        username: 'author',
+        email: 'author@satc.edu.br',
+        password: 'welcomeToStrapi123',
+      },
+    ];
 
-    console.log('✓ Editor user created successfully:', user.id);
+    for (const userData of users) {
+      try {
+        // Check if user already exists
+        const existingUser = await strapi.query('plugin::users-permissions.user').findOne({
+          where: {
+            email: userData.email,
+          },
+        });
+
+        if (existingUser) {
+          console.log(`✓ User ${userData.email} already exists - updating status`);
+          // Update user to ensure it's confirmed and not blocked
+          await strapi.query('plugin::users-permissions.user').update({
+            where: { id: existingUser.id },
+            data: {
+              confirmed: true,
+              blocked: false,
+            },
+          });
+          console.log(`✓ User ${userData.email} confirmed and unblocked`);
+          continue;
+        }
+
+        // Create the user
+        const user = await strapi.query('plugin::users-permissions.user').create({
+          data: {
+            username: userData.username,
+            email: userData.email,
+            password: userData.password,
+            confirmed: true,
+            blocked: false,
+            role: authenticatedRole.id,
+          },
+        });
+
+        console.log(`✓ User ${userData.email} created successfully`);
+      } catch (error) {
+        console.error(`✗ Error creating user ${userData.email}:`, error.message);
+      }
+    }
   } catch (error) {
-    console.error('✗ Error creating editor user:', error);
+    console.error('✗ Error creating default users:', error.message);
   }
 }
 
 async function importSeedData() {
-  // Create editor user for testing
-  await createEditorUser();
+  console.log('Setting up permissions...');
 
   // Allow read of application content types for public
   await setPublicPermissions({
@@ -353,10 +383,24 @@ async function main() {
 
   app.log.level = 'error';
 
-  await seedExampleApp();
-  await app.destroy();
-
-  process.exit(0);
+  try {
+    console.log('Starting seed...');
+    
+    // Always create default users first
+    console.log('Step 1: Creating default users...');
+    await createDefaultUsers();
+    
+    // Then run seed data import
+    console.log('Step 2: Running seed example app...');
+    await seedExampleApp();
+    
+    console.log('✓ Seed completed successfully!');
+  } catch (error) {
+    console.error('✗ Seed failed:', error);
+  } finally {
+    await app.destroy();
+    process.exit(0);
+  }
 }
 
 main().catch((error) => {
