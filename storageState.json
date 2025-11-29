@@ -1,0 +1,25 @@
+{
+  "cookies": [
+    {
+      "name": "jwtToken",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY0MzY2Mzc4LCJleHAiOjE3NjY5NTgzNzh9.UBQ7kWgaDj9j5O8n4TKo3pUx2FjSjGpGpzOElINQMyg",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://localhost:1337",
+      "localStorage": [
+        {
+          "name": "isLoggedIn",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}
