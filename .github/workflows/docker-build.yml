@@ -1,0 +1,30 @@
+name: Docker Build & Push
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v3
+
+      - name: Login no Azure
+        uses: azure/login@v2
+        with:
+          creds:  ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Login no ACR
+        run: |
+          az acr login --name ${{ secrets.ACR_NAME }}
+
+      - name: Build da imagem
+        run: |
+          docker build -t ${{ secrets.ACR_NAME }}.azurecr.io/app:latest .
+
+      - name: Push da imagem
+        run: |
+          docker push ${{ secrets.ACR_NAME }}.azurecr.io/app:latest
